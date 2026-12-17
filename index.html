@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Семинар 13. Эмбеддинги, трансформеры, BERT и публикация сайта на GitHub Pages</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="14_embeddings_files/libs/clipboard/clipboard.min.js"></script>
+<script src="14_embeddings_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="14_embeddings_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="14_embeddings_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="14_embeddings_files/libs/quarto-html/popper.min.js"></script>
+<script src="14_embeddings_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="14_embeddings_files/libs/quarto-html/anchor.min.js"></script>
+<link href="14_embeddings_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="14_embeddings_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="14_embeddings_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="14_embeddings_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="14_embeddings_files/libs/bootstrap/bootstrap-943e08653f4bd8ac7ab9292bfc489267.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Семинар 13. Эмбеддинги, трансформеры, BERT и публикация сайта на GitHub Pages</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p>Вы уже видели <strong>word2vec</strong> — это классический пример векторизации слов. Word2vec даёт <strong>статический</strong> вектор: у слова <code>замок</code> один вектор, хотя в реальности это может быть и здание, и дверной замок.</p>
+<p>BERT делает шаг дальше: он даёт <strong>контекстные</strong> векторы. Одно и то же слово в разных предложениях получает разные векторы.</p>
+<section id="нейросети" class="level2">
+<h2 class="anchored" data-anchor-id="нейросети">Нейросети</h2>
+<p><strong>Машинное обучение (ML)</strong> — подход, при котором модель находит закономерности в данных, а не получает готовые правила.</p>
+<p>Обычно различают:</p>
+<ul>
+<li><strong>Классический ML</strong> — линейная/логистическая регрессия, деревья решений, k-means, SVM и т.п. Часто человеку нужно заранее придумать признаки (features): длина текста, частота слов, TF-IDF, число гласных и т.д.</li>
+<li><strong>Нейросеть</strong> — модель из слоёв, состоящих из нейронов с настраиваемыми весами. Она сама учится превращать входные данные в полезные внутренние представления.</li>
+</ul>
+<p><strong>Главное отличие нейросетей:</strong></p>
+<ul>
+<li>классические ML-модели часто работают по признакам, которые подготовил человек;</li>
+<li>нейросеть может сама извлекать признаки из «сырых» данных (текста, изображений, звука);</li>
+<li>у нейросетей больше параметров, им обычно нужно больше данных и вычислений;</li>
+<li>зато они лучше справляются со сложными задачами вроде анализа текста, перевода, распознавания изображений.</li>
+</ul>
+<p><strong>Глубокое обучение</strong> — это обучение нейросетей с несколькими слоями. Трансформер и BERT — примеры моделей глубокого обучения.</p>
+</section>
+<section id="трансформер" class="level2">
+<h2 class="anchored" data-anchor-id="трансформер">Трансформер</h2>
+<p><strong>Трансформер (Transformer)</strong> — это архитектура нейросети для работы с последовательностями, например с текстом. Она была предложена в статье <em>Attention Is All You Need</em> (2017).</p>
+<section id="энкодер-и-декодер" class="level3">
+<h3 class="anchored" data-anchor-id="энкодер-и-декодер">Энкодер и декодер</h3>
+<p>Во многих нейросетях для последовательностей есть две роли:</p>
+<ul>
+<li><strong>Энкодер (encoder, кодировщик)</strong> — читает вход и превращает его в набор векторов, то есть во внутреннее представление смысла. Можно думать о нём как о части модели, которая «понимает» вход.</li>
+<li><strong>Декодер (decoder, декодировщик)</strong> — использует это представление, чтобы построить выход. Например, сгенерировать перевод, ответ или продолжение текста.</li>
+</ul>
+<p>Исходный трансформер использовал <strong>энкодер и декодер вместе</strong> — например, для машинного перевода: энкодер читает предложение на одном языке, декодер порождает предложение на другом.</p>
+<p>Но не все модели используют обе части:</p>
+<ul>
+<li><strong>BERT</strong> — только энкодер: хорошо понимает и представляет текст (классификация, поиск, эмбеддинги).</li>
+<li><strong>GPT</strong> — только декодер: хорошо порождает текст.</li>
+<li><strong>T5/BART</strong> — энкодер + декодер: удобно для перевода, суммаризации, перефразирования.</li>
+</ul>
+</section>
+<section id="главная-идея-внимание-attention" class="level3">
+<h3 class="anchored" data-anchor-id="главная-идея-внимание-attention">Главная идея — внимание (attention)</h3>
+<p>Раньше популярными были RNN/LSTM: модель читала текст слева направо по одному слову. Это неудобно:</p>
+<ul>
+<li>длинные связи теряются;</li>
+<li>текст обрабатывается последовательно, медленно;</li>
+<li>трудно понять, какое слово из начала предложения важно для слова в конце.</li>
+</ul>
+<p>Трансформер смотрит на все слова сразу и решает, на какие из них нужно обратить внимание.</p>
+<p>Возьмём предложение:</p>
+<blockquote class="blockquote">
+<p><code>Банк закрылся, потому что он обанкротился.</code></p>
+</blockquote>
+<p>Слово <code>он</code> относится к <code>банк</code>, а не к чему-то ещё. Механизм внимания помогает модели увидеть эту связь.</p>
+<p>Для каждого токена модель строит три вектора:</p>
+<ul>
+<li><strong>Query</strong> (<span class="math inline">\(Q\)</span>) — «что я ищу?»;</li>
+<li><strong>Key</strong> (<span class="math inline">\(K\)</span>) — «что я могу предложить?»;</li>
+<li><strong>Value</strong> (<span class="math inline">\(V\)</span>) — «какую информацию я несу?».</li>
+</ul>
+<p>Упрощённо внимание считается так:</p>
+<p><span class="math display">\[
+\operatorname{Attention}(Q, K, V) = \operatorname{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V.
+\]</span></p>
+<ol type="1">
+<li>модель сравнивает текущий токен с другими токенами;</li>
+<li>получает веса — насколько каждый токен важен;</li>
+<li>собирает новый вектор как взвешенную сумму информации.</li>
+</ol>
+</section>
+<section id="self-attention" class="level3">
+<h3 class="anchored" data-anchor-id="self-attention">Self-attention</h3>
+<p>В трансформере используется <strong>self-attention</strong>: слова одного и того же текста «смотрят» друг на друга.</p>
+<p>Например, в предложении <em>«она положила книгу на стол, он был деревянный»</em> слово <em>«он»</em> должно сильнее смотреть на <em>«стол»</em>, а не на <em>«книгу»</em>.</p>
+</section>
+<section id="multi-head-attention" class="level3">
+<h3 class="anchored" data-anchor-id="multi-head-attention">Multi-head attention</h3>
+<p>Модель делает это не одним способом, а несколькими параллельными «головами» внимания. Одна голова может ловить синтаксис, другая — семантику, третья — связи между сущностями.</p>
+</section>
+</section>
+<section id="bert" class="level2">
+<h2 class="anchored" data-anchor-id="bert">BERT</h2>
+<p><strong>BERT</strong> (<em>Bidirectional Encoder Representations from Transformers</em>) — модель от Google (2018), построенная на энкодере трансформера.</p>
+<p>Название важно разобрать по частям:</p>
+<ul>
+<li><strong>Bidirectional</strong> — двунаправленный: модель смотрит на контекст слева и справа одновременно;</li>
+<li><strong>Encoder</strong> — использует кодировщик трансформера, который хорошо строит представления текста;</li>
+<li><strong>Representations</strong> — строит представления (векторы) токенов и предложений.</li>
+</ul>
+<p>То есть BERT — это именно <strong>энкодерная</strong> модель: она не генерирует текст слово за словом, а строит хорошие числовые представления текста.</p>
+<section id="как-bert-обучали" class="level3">
+<h3 class="anchored" data-anchor-id="как-bert-обучали">Как BERT обучали</h3>
+<section id="masked-language-modeling-mlm" class="level4">
+<h4 class="anchored" data-anchor-id="masked-language-modeling-mlm">1. Masked Language Modeling (MLM)</h4>
+<p>В предложении случайно маскируют часть токенов, а модель должна их восстановить.</p>
+<p>Пример:</p>
+<p><code>Мама мыла [MASK] на кухне.</code></p>
+</section>
+<section id="next-sentence-prediction-nsp" class="level4">
+<h4 class="anchored" data-anchor-id="next-sentence-prediction-nsp">2. Next Sentence Prediction (NSP)</h4>
+<p>В оригинальном BERT была и вторая задача: определить, идёт ли предложение B логично после предложения A. Позже выяснили, что эта задача не всегда критична, и в некоторых моделях (например, RoBERTa) её убрали.</p>
+</section>
+</section>
+<section id="как-текст-попадает-в-bert" class="level3">
+<h3 class="anchored" data-anchor-id="как-текст-попадает-в-bert">Как текст попадает в BERT</h3>
+<ol type="1">
+<li><strong>Токенизация.</strong> Текст разбивается на токены. BERT часто использует WordPiece: редкие слова делятся на части.</li>
+<li><strong>Специальные токены.</strong> Добавляются <code>[CLS]</code> в начале и <code>[SEP]</code> в конце/между предложениями.</li>
+<li><strong>Токены → векторы.</strong> Каждый токен превращается в числовой вектор.</li>
+<li><strong>Слои трансформера.</strong> Векторы проходят через несколько слоёв self-attention.</li>
+<li><strong>Выход.</strong> Для каждого токена получается контекстный вектор.</li>
+</ol>
+</section>
+<section id="слово-vs-текст" class="level3">
+<h3 class="anchored" data-anchor-id="слово-vs-текст">Слово vs текст</h3>
+<ul>
+<li><strong>Вектор слова/токена</strong> берём из hidden states BERT для конкретной позиции в конкретном предложении. Это контекстная векторизация слова.</li>
+<li><strong>Вектор текста</strong> получаем из вектора <code>[CLS]</code>, усреднения токенов или специальной sentence-модели. Это векторизация предложения/документа.</li>
+</ul>
+</section>
+</section>
+<section id="векторизация-слов-в-контексте-bert" class="level2">
+<h2 class="anchored" data-anchor-id="векторизация-слов-в-контексте-bert">Векторизация слов в контексте (BERT)</h2>
+<p>В word2vec у слова один фиксированный вектор. В BERT вектор зависит от контекста.</p>
+<p>Покажем это на примере: возьмём слово <code>bank</code> в двух предложениях с разным смыслом. Модель посмотрит на левый и правый контекст и выдаст разные векторы для одного и того же слова.</p>
+<div id="eeb67805" class="cell" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># pip install transformers torch</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> transformers <span class="im">import</span> AutoTokenizer, AutoModel</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>model_name <span class="op">=</span> <span class="st">"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>tokenizer <span class="op">=</span> AutoTokenizer.from_pretrained(model_name)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>bert_model <span class="op">=</span> AutoModel.from_pretrained(model_name)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> get_token_embedding(text, target):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Возвращает вектор токена, содержащего target."""</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    inputs <span class="op">=</span> tokenizer(text, return_tensors<span class="op">=</span><span class="st">"pt"</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> torch.no_grad():</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        outputs <span class="op">=</span> bert_model(<span class="op">**</span>inputs)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    hidden <span class="op">=</span> outputs.last_hidden_state[<span class="dv">0</span>]  <span class="co"># (seq_len, hidden_size)</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    tokens <span class="op">=</span> tokenizer.convert_ids_to_tokens(inputs[<span class="st">"input_ids"</span>][<span class="dv">0</span>])</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># ищем токен, который содержит нужный фрагмент</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> i, tok <span class="kw">in</span> <span class="bu">enumerate</span>(tokens):</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>        clean <span class="op">=</span> tok.replace(<span class="st">'▁'</span>, <span class="st">''</span>).replace(<span class="st">'#'</span>, <span class="st">''</span>).lower()</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> target.lower() <span class="kw">in</span> clean:</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> tokens, i, hidden[i].numpy()</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">raise</span> <span class="pp">ValueError</span>(<span class="ss">f'Токен </span><span class="sc">{</span>target<span class="sc">!r}</span><span class="ss"> не найден. Токены: </span><span class="sc">{</span>tokens<span class="sc">}</span><span class="ss">'</span>)</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>sent_bank_money <span class="op">=</span> <span class="st">"I went to the bank to deposit money."</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>sent_bank_river <span class="op">=</span> <span class="st">"We sat on the bank of the river."</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> [sent_bank_money, sent_bank_river]:</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    tokens, idx, vec <span class="op">=</span> get_token_embedding(s, <span class="st">"bank"</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(s)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="st">"tokens:"</span>, tokens)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>I went to the bank to deposit money.
+tokens: ['&lt;s&gt;', '▁I', '▁went', '▁to', '▁the', '▁bank', '▁to', '▁deposit', '▁money', '.', '&lt;/s&gt;']
+
+We sat on the bank of the river.
+tokens: ['&lt;s&gt;', '▁We', '▁sat', '▁on', '▁the', '▁bank', '▁of', '▁the', '▁river', '.', '&lt;/s&gt;']
+</code></pre>
+</div>
+</div>
+<div id="0c658933" class="cell" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>tokens1, i1, bank_money <span class="op">=</span> get_token_embedding(sent_bank_money, <span class="st">"bank"</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>tokens2, i2, bank_river <span class="op">=</span> get_token_embedding(sent_bank_river, <span class="st">"bank"</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cos(a, b):</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.dot(a, b) <span class="op">/</span> (np.linalg.norm(a) <span class="op">*</span> np.linalg.norm(b))</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="bu">round</span>(cos(bank_money, bank_river), <span class="dv">3</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>0.579</code></pre>
+</div>
+</div>
+</section>
+<section id="векторизация-текстов-предложений-sentence-bert" class="level2">
+<h2 class="anchored" data-anchor-id="векторизация-текстов-предложений-sentence-bert">Векторизация текстов / предложений (Sentence-BERT)</h2>
+<p>Иногда нужен один вектор не для слова, а для всего предложения или документа. Для этого используют sentence-модели (Sentence-BERT): они обучены так, чтобы похожие по смыслу предложения имели близкие векторы.</p>
+<div id="69218dec" class="cell" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># !pip install sentence-transformers</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sentence_transformers <span class="im">import</span> SentenceTransformer</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>st_model <span class="op">=</span> SentenceTransformer(<span class="st">'sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2'</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>sentences <span class="op">=</span> [</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Кот спит на диване.'</span>,</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Собака бежит по парку.'</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Студент готовится к экзамену по Python.'</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Преподаватель объясняет, как работает нейросеть.'</span>,</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">'Я хочу приготовить пасту на ужин.'</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>]</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>sentence_embeddings <span class="op">=</span> st_model.encode(sentences, normalize_embeddings<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(sentence_embeddings.shape)  <span class="co"># (число предложений, размерность вектора)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...
+To disable this warning, you can either:
+    - Avoid using `tokenizers` before the fork if possible
+    - Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>(5, 384)</code></pre>
+</div>
+</div>
+<div id="de4192be" class="cell" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>query <span class="op">=</span> <span class="st">'Как учить программирование?'</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>query_emb <span class="op">=</span> st_model.encode([query], normalize_embeddings<span class="op">=</span><span class="va">True</span>)[<span class="dv">0</span>]</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>scores <span class="op">=</span> sentence_embeddings.dot(query_emb)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> sentence, score <span class="kw">in</span> <span class="bu">sorted</span>(<span class="bu">zip</span>(sentences, scores), key<span class="op">=</span><span class="kw">lambda</span> x: x[<span class="dv">1</span>], reverse<span class="op">=</span><span class="va">True</span>):</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f'</span><span class="sc">{</span>score<span class="sc">:.3f}</span><span class="ch">\t</span><span class="sc">{</span>sentence<span class="sc">}</span><span class="ss">'</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>0.414   Преподаватель объясняет, как работает нейросеть.
+0.354   Студент готовится к экзамену по Python.
+0.132   Я хочу приготовить пасту на ужин.
+-0.027  Кот спит на диване.
+-0.050  Собака бежит по парку.</code></pre>
+</div>
+</div>
+</section>
+<section id="git-github-и-github-pages" class="level2">
+<h2 class="anchored" data-anchor-id="git-github-и-github-pages">Git, GitHub и GitHub Pages</h2>
+<section id="что-такое-git" class="level3">
+<h3 class="anchored" data-anchor-id="что-такое-git">Что такое Git</h3>
+<p><strong>Git</strong> — система контроля версий. Она хранит историю изменений проекта.</p>
+<p>Что это даёт:</p>
+<ul>
+<li>можно вернуться к предыдущей версии;</li>
+<li>видно, что и когда изменилось.</li>
+</ul>
+<p>Git работает локально на вашем компьютере. Способ установки и работы с ним зависит от операционной системы и инструмента: командная строка, GitHub Desktop, VS Code или другой клиент.</p>
+</section>
+<section id="что-такое-github" class="level3">
+<h3 class="anchored" data-anchor-id="что-такое-github">Что такое GitHub</h3>
+<p><strong>GitHub</strong> — платформа для хранения Git-репозиториев онлайн.</p>
+<ul>
+<li><strong>Git</strong> — инструмент для истории версий;</li>
+<li><strong>GitHub</strong> — сайт/сервис, где репозиторий можно хранить и показывать другим.</li>
+</ul>
+<p>У GitHub есть веб-интерфейс, поэтому часть действий можно сделать прямо в браузере.</p>
+</section>
+<section id="общий-рабочий-процесс" class="level3">
+<h3 class="anchored" data-anchor-id="общий-рабочий-процесс">Общий рабочий процесс</h3>
+<p>Независимо от ОС и программы, логика обычно такая:</p>
+<ol type="1">
+<li><strong>Создать папку проекта</strong> и положить туда файлы сайта (например, <code>index.html</code>).</li>
+<li><strong>Создать репозиторий Git</strong> в этой папке (инициализировать его).</li>
+<li><strong>Сделать коммит</strong> — сохранить снимок текущего состояния файлов с коротким сообщением.</li>
+<li><strong>Создать репозиторий на GitHub</strong>.</li>
+<li><strong>Связать локальный проект с GitHub</strong> и отправить файлы.</li>
+<li>После изменений снова делать коммит и отправлять обновления.</li>
+</ol>
+<p>В проекте не всё нужно хранить в Git. Например, временные файлы, кэш, виртуальные окружения.</p>
+<p>Пример <code>.gitignore</code>:</p>
+<pre class="text"><code>.DS_Store
+__pycache__/
+.ipynb_checkpoints/
+.venv/</code></pre>
+</section>
+</section>
+<section id="github-pages" class="level2">
+<h2 class="anchored" data-anchor-id="github-pages">GitHub Pages</h2>
+<p><strong>GitHub Pages</strong> — бесплатный хостинг статических сайтов прямо из GitHub-репозитория.</p>
+<section id="шаг-1.-создайте-файл-index.html" class="level3">
+<h3 class="anchored" data-anchor-id="шаг-1.-создайте-файл-index.html">Шаг 1. Создайте файл <code>index.html</code></h3>
+</section>
+<section id="шаг-2.-загрузите-проект-на-github" class="level3">
+<h3 class="anchored" data-anchor-id="шаг-2.-загрузите-проект-на-github">Шаг 2. Загрузите проект на GitHub</h3>
+<p>Нужен репозиторий на GitHub с вашим <code>index.html</code>.</p>
+</section>
+<section id="шаг-3.-включите-github-pages" class="level3">
+<h3 class="anchored" data-anchor-id="шаг-3.-включите-github-pages">Шаг 3. Включите GitHub Pages</h3>
+<p>В репозитории на GitHub:</p>
+<ol type="1">
+<li>Откройте <strong>Settings</strong>.</li>
+<li>Перейдите в раздел <strong>Pages</strong>.</li>
+<li>В <strong>Build and deployment</strong> выберите:
+<ul>
+<li>Source: <strong>Deploy from a branch</strong></li>
+<li>Branch: <strong>main</strong></li>
+<li>Folder: <strong>/ (root)</strong></li>
+</ul></li>
+<li>Нажмите <strong>Save</strong>.</li>
+</ol>
+<p>Через минуту-две сайт будет доступен по адресу вида:</p>
+<pre class="text"><code>https://&lt;username&gt;.github.io/&lt;repo&gt;/</code></pre>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
